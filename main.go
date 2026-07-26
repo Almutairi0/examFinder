@@ -106,7 +106,7 @@ func runInteractive() {
 	fmt.Printf("\nTargeting file: %s\n\n", selectedPDF)
 
 	var targetCourses []string
-	fmt.Println("Enter your course codes (press Enter on a blank line to start):")
+	fmt.Println("Enter your course codes (press Enter on a blank line to stop):")
 	for scanner.Scan() {
 		input := strings.TrimSpace(scanner.Text())
 		if input == "" {
