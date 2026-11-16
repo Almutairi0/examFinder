@@ -17,6 +17,7 @@ import (
 	ics "github.com/arran4/golang-ical"
 	"github.com/fatih/color"
 	"github.com/ledongthuc/pdf"
+	"github.com/xuri/excelize/v2"
 )
 
 type exam struct {
@@ -29,7 +30,7 @@ type exam struct {
 }
 
 func main() {
-	fileFlag := flag.String("file", "", "path to the exam schedule PDF (skips the interactive file picker)")
+	fileFlag := flag.String("file", "", "path to the exam schedule PDF or Excel file (.xlsx/.xlsm) (skips the interactive file picker)")
 	coursesFlag := flag.String("courses", "", "comma-separated course codes, e.g. MATH101,CS211")
 	formatFlag := flag.String("format", "text", "output format: text or ics")
 	flag.Parse()
@@ -45,7 +46,7 @@ func main() {
 // runNonInteractive drives the flag-based flow:
 //
 //	examsFinder --file Exams.pdf --courses MATH101,CS211 --format ics
-func runNonInteractive(pdfPath, coursesCSV, format string) {
+func runNonInteractive(schedulePath, coursesCSV, format string) {
 	if coursesCSV == "" {
 		log.Fatalf("--courses is required when --file is set (e.g. --courses MATH101,CS211)")
 	}
@@ -58,9 +59,9 @@ func runNonInteractive(pdfPath, coursesCSV, format string) {
 		}
 	}
 
-	rawText, err := readPdf(pdfPath)
+	rawText, err := readSchedule(schedulePath)
 	if err != nil {
-		log.Fatalf("Failed to read %v: %v", pdfPath, err)
+		log.Fatalf("Failed to read %v: %v", schedulePath, err)
 	}
 
 	exams := extractExams(rawText, targetCourses)
@@ -77,10 +78,10 @@ func runNonInteractive(pdfPath, coursesCSV, format string) {
 // examsFinder with no flags at all.
 func runInteractive() {
 	targetFolder := "."
-	pdfFiles := find(targetFolder, ".pdf")
+	pdfFiles := find(targetFolder, ".pdf", ".xlsx", ".xlsm")
 
 	if len(pdfFiles) == 0 {
-		log.Fatalf("There is no pdf files to read")
+		log.Fatalf("There are no PDF or Excel files to read")
 	}
 
 	var selectedPDF string
@@ -126,7 +127,7 @@ func runInteractive() {
 		log.Fatalf("Invalid input, expected a number: %v", err)
 	}
 
-	rawText, err := readPdf(selectedPDF)
+	rawText, err := readSchedule(selectedPDF)
 	if err != nil {
 		log.Fatalf("Failed to read %v: %v", selectedPDF, err)
 	}
@@ -341,6 +342,87 @@ func isTargetCourse(word string, targets []string) bool {
 	return false
 }
 
+// readSchedule dispatches on file extension so PDFs and Excel workbooks both
+// end up as the same whitespace-separated text that extractExams scans.
+func readSchedule(path string) (string, error) {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".xlsx", ".xlsm":
+		return readExcel(path)
+	case ".pdf":
+		return readPdf(path)
+	default:
+		return "", fmt.Errorf("unsupported file type %q (expected .pdf, .xlsx or .xlsm)", filepath.Ext(path))
+	}
+}
+
+// readExcel flattens every sheet into plain text, one line per row with
+// cells separated by spaces - mirroring what the PDF text extraction yields.
+func readExcel(path string) (string, error) {
+	f, err := excelize.OpenFile(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+
+	var sb strings.Builder
+	for _, sheet := range f.GetSheetList() {
+		rows, err := f.GetRows(sheet)
+		if err != nil {
+			return "", fmt.Errorf("reading sheet %q: %w", sheet, err)
+		}
+		for r, row := range rows {
+			for c := range row {
+				row[c] = normalizeExcelDate(f, sheet, c+1, r+1, row[c])
+			}
+			sb.WriteString(strings.Join(row, " "))
+			sb.WriteString("\n")
+		}
+	}
+	return sb.String(), nil
+}
+
+// normalizeExcelDate rewrites date-formatted cells as YYYY-MM-DD, since Excel
+// otherwise renders them in its display format (e.g. "12-14-26"), which the
+// exam parser doesn't recognise. Non-date cells are returned unchanged.
+func normalizeExcelDate(f *excelize.File, sheet string, col, row int, formatted string) string {
+	cell, err := excelize.CoordinatesToCellName(col, row)
+	if err != nil {
+		return formatted
+	}
+	styleID, err := f.GetCellStyle(sheet, cell)
+	if err != nil || styleID == 0 {
+		return formatted
+	}
+	style, err := f.GetStyle(styleID)
+	if err != nil || !isDateFormat(style) {
+		return formatted
+	}
+	raw, err := f.GetCellValue(sheet, cell, excelize.Options{RawCellValue: true})
+	if err != nil {
+		return formatted
+	}
+	serial, err := strconv.ParseFloat(raw, 64)
+	if err != nil {
+		return formatted
+	}
+	t, err := excelize.ExcelDateToTime(serial, false)
+	if err != nil {
+		return formatted
+	}
+	return t.Format("2006-01-02")
+}
+
+func isDateFormat(style *excelize.Style) bool {
+	if (style.NumFmt >= 14 && style.NumFmt <= 17) || style.NumFmt == 22 {
+		return true
+	}
+	if style.CustomNumFmt != nil {
+		fmtStr := strings.ToLower(*style.CustomNumFmt)
+		return strings.Contains(fmtStr, "y") && strings.Contains(fmtStr, "d")
+	}
+	return false
+}
+
 func readPdf(path string) (string, error) {
 	f, r, err := pdf.Open(path)
 	if err != nil {
@@ -366,14 +448,18 @@ func readPdf(path string) (string, error) {
 // Posted by Zombo
 // Retrieved 2026-07-09, License - CC BY-SA 4.0
 
-func find(root, ext string) []string {
+func find(root string, exts ...string) []string {
 	var matches []string
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if filepath.Ext(entry.Name()) == ext {
-			matches = append(matches, path)
+		ext := strings.ToLower(filepath.Ext(entry.Name()))
+		for _, want := range exts {
+			if ext == want && !strings.HasPrefix(entry.Name(), "~$") {
+				matches = append(matches, path)
+				break
+			}
 		}
 		return nil
 	})

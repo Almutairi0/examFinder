@@ -4,7 +4,7 @@ A fast, terminal-based CLI written in Go that scrapes, filters, and extracts spe
 
 ## Features
 
-- Parses university exam-schedule PDFs directly — no manual copy-pasting
+- Parses university exam-schedule PDFs **and Excel workbooks (`.xlsx` / `.xlsm`)** directly — no manual copy-pasting
 - Filter down to just the courses you care about
 - Two output modes:
   - **Terminal** — color-coded, at-a-glance view with a live "days left" countdown
@@ -35,7 +35,7 @@ examsFinder --file assets/exams252.pdf --courses MATH101,CS211 --format ics
 
 | Flag        | Required | Description                                                        |
 |-------------|----------|----------------------------------------------------------------------|
-| `--file`    | Yes      | Path to the exam schedule PDF                                     |
+| `--file`    | Yes      | Path to the exam schedule (`.pdf`, `.xlsx` or `.xlsm`)            |
 | `--courses` | Yes      | Comma-separated course codes to match, e.g. `MATH101,CS211`         |
 | `--format`  | No       | `text` (default) for terminal output, or `ics` to export a calendar file |
 
@@ -50,7 +50,7 @@ examsFinder
 ```
 
 It will:
-1. Auto-detect PDF(s) in the current folder (or let you pick, if there's more than one)
+1. Auto-detect PDF / Excel file(s) in the current folder (or let you pick, if there's more than one)
 2. Ask which course codes to look for
 3. Ask whether you want terminal output or an `.ics` file
 
@@ -69,7 +69,7 @@ Place:  College of Science
 
 ## How it works
 
-The PDF is parsed to plain text, then scanned token-by-token: whenever a target course code is found, everything up to the next location marker (`College` / `Online`) is classified as a date, weekday, time, AM/PM marker, or exam title — no fixed column offsets, so it's resilient to minor formatting differences across PDF exports.
+The PDF (or every sheet of the Excel workbook, row by row, with date cells normalized to `YYYY-MM-DD`) is parsed to plain text, then scanned token-by-token: whenever a target course code is found, everything up to the next location marker (`College` / `Online`) is classified as a date, weekday, time, AM/PM marker, or exam title — no fixed column offsets, so it's resilient to minor formatting differences across PDF exports.
 
 ## License
 
