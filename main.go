@@ -154,6 +154,8 @@ func extractExams(rawText string, targetCourses []string) []exam {
 		"WEDNESDAY": true, "THURSDAY": true, "FRIDAY": true, "SATURDAY": true,
 	}
 
+	// Some PDFs split "2026-12-24" / "01:00-03:00" into "2026 - 12 - 24"; rejoin them.
+	rawText = regexp.MustCompile(`(\d)\s+-\s+(\d)`).ReplaceAllString(rawText, "$1-$2")
 	words := strings.Fields(rawText)
 	var exams []exam
 
