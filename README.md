@@ -40,6 +40,8 @@ examsFinder --file assets/exams252.pdf --courses MATH101,CS211 --format ics
 | `--file`    | Yes      | Path to the exam schedule (`.pdf`, `.xlsx` or `.xlsm`)            |
 | `--courses` | Yes      | Comma-separated course codes to match, e.g. `MATH101,CS211`         |
 | `--format`  | No       | `text` (default) for terminal output, or `ics` to export a calendar file |
+| `--extra`   | No       | JSON file of exams typed in by hand for pages of the PDF that are a picture, e.g. `web/extra-exams.json` |
+| `--group`   | No       | For courses with a separate exam per group, keep only that group, e.g. `"Male students"` |
 
 This produces `my_exam_schedule.ics` in the current directory when `--format ics` is used.
 
@@ -73,6 +75,12 @@ Place:  College of Science
 
 The PDF (or every sheet of the Excel workbook, row by row, with date cells normalized to `YYYY-MM-DD`) is parsed to plain text, then scanned token-by-token: whenever a target course code is found, everything up to the next location marker (`College` / `Online`) is classified as a date, weekday, time, AM/PM marker, or exam title — no fixed column offsets, so it's resilient to minor formatting differences across PDF exports.
 
+## Pages that are a picture
+
+In the College of Computer Science and Engineering schedules, page 1 (the general preparation courses: AINT115, EDUC115, EDUC125, CRCL115, IC111, ENGL100, ARB100) is a picture pasted into the PDF, not text, so no PDF reader can pick those exams up. examsFinder spots such pages and says so. For the current term they are typed in by hand in [`web/extra-exams.json`](web/extra-exams.json): the website adds them automatically, and the CLI adds them with `--extra web/extra-exams.json`. Exams in that file are only added to a schedule whose own exam dates are within two weeks of them, so last term's PDF never gets this term's list. Some of these courses have one exam time for male students and another for female students and branch campuses; the website asks which group the student is in, and the CLI takes `--group`.
+
+When a new schedule comes out, type its picture page into `web/extra-exams.json` (same fields as the examples there).
+
 ## Project layout
 
 | Path | What it does |
@@ -85,7 +93,7 @@ The PDF (or every sheet of the Excel workbook, row by row, with date cells norma
 | `terminal.go` | Color-coded terminal output with the days-left countdown |
 | `find.go` | Finds schedule files in the current folder |
 | `cmd/wasm/` | WebAssembly entry point for the website |
-| `web/` | The website: `index.html`, `app.js`, `style.css`, `_headers` and `build.sh` |
+| `web/` | The website: `index.html`, `app.js`, `style.css`, `_headers`, `build.sh` and `extra-exams.json` |
 | `wrangler.jsonc` | Cloudflare Worker config that serves `web/dist` |
 
 ## Website
@@ -127,7 +135,7 @@ npx wrangler deploy
 
 `wrangler.jsonc` attaches the Worker to `exams.almutairi0.dev` as a Custom Domain, so Cloudflare creates the DNS record and certificate itself (the name must not already have a CNAME record). It is a separate Worker (`examsfinder-web`), so the portfolio site is not touched. Requests to static assets are free.
 
-To update the schedule later: replace `web/schedule.pdf`, change the date in `web/index.html`, build and deploy again. Students then download a fresh `.ics`; tell them to delete the old exam events first so nothing is doubled.
+To update the schedule later: replace `web/schedule.pdf`, change the date in `web/index.html`, type any picture page into `web/extra-exams.json`, build and deploy again. Students then download a fresh `.ics`; tell them to delete the old exam events first so nothing is doubled.
 
 ## License
 

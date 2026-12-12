@@ -21,6 +21,11 @@ fi
 
 cp web/index.html web/app.js web/style.css web/_headers web/dist/
 
+# Exams typed in by hand for pages of the PDF that are a picture (see README).
+if [ -f web/extra-exams.json ]; then
+  cp web/extra-exams.json web/dist/
+fi
+
 # Optional: ship the official schedule so it loads by default.
 if [ -f web/schedule.pdf ]; then
   cp web/schedule.pdf web/dist/

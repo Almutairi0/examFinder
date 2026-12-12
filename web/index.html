@@ -32,6 +32,7 @@
         <span class="drop-sub">The PDF is read on your device. It is never uploaded.</span>
       </label>
       <p id="status" class="status" role="status" aria-live="polite">Loading the reader…</p>
+      <p id="pictures" class="note" hidden></p>
     </section>
 
     <section id="step-courses" aria-labelledby="h-courses" hidden>
@@ -47,6 +48,10 @@
     <section id="step-exams" aria-labelledby="h-exams" hidden>
       <h2 id="h-exams"><span class="num">3</span> Your exams</h2>
       <p id="empty" class="muted">Tick at least one course above.</p>
+      <fieldset id="group-box" class="groups" hidden>
+        <legend>Some of your courses have a separate exam time for each group. Which group are you in?</legend>
+        <div id="groups"></div>
+      </fieldset>
       <ol id="exams" class="exams"></ol>
       <div id="actions" class="actions" hidden>
         <button id="download" type="button" class="primary">Download .ics</button>

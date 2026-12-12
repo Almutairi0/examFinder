@@ -73,7 +73,7 @@ func TestICSHasOneEventPerReadableExam(t *testing.T) {
 	if added != 1 || len(skipped) != 1 || strings.Count(text, "BEGIN:VEVENT") != 1 {
 		t.Fatalf("added=%d skipped=%v events=%d", added, skipped, strings.Count(text, "BEGIN:VEVENT"))
 	}
-	for _, want := range []string{"UID:CSCE364@examfinder.local", "DTSTART:20260618T060000Z", "TRIGGER:-PT2H", "DTSTAMP:"} {
+	for _, want := range []string{"UID:CSCE364@examfinder.local", "DTSTART:20260618T060000Z", "TRIGGER:-PT2H", "DTSTAMP:", "SUMMARY:CSCE364 Computer Graphics"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("ICS is missing %q:\n%s", want, text)
 		}

@@ -17,6 +17,9 @@ type Exam struct {
 	Day   string `json:"day"`
 	Time  string `json:"time"`
 	Place string `json:"place"`
+	// Group is set when an exam is only for some students, such as "Male
+	// students"; empty means everyone.
+	Group string `json:"group,omitempty"`
 }
 
 var (

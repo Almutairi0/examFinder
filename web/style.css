@@ -109,6 +109,12 @@ button.primary:hover { filter: brightness(1.1); }
 
 .actions p { margin: 0.6rem 0 0; }
 
+.groups { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 1rem; padding: 0.6rem 0.9rem; }
+.groups legend { padding: 0 0.3rem; font-size: 0.95rem; }
+.groups label { display: block; padding: 0.2rem 0; cursor: pointer; }
+.groups input { accent-color: var(--accent); }
+#pictures { margin: 0.75rem 0 0; }
+
 footer { margin-top: 2rem; color: var(--muted); font-size: 0.85rem; text-align: center; }
 footer p { margin: 0.3rem 0; }
 a { color: var(--accent); }

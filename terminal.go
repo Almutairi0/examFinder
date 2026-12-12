@@ -26,5 +26,8 @@ func printExamsToTerminal(found []exams.Exam) {
 
 		color.White("Time:   %s\n", currentExam.Time)
 		color.Yellow("Place:  %s\n", currentExam.Place)
+		if currentExam.Group != "" {
+			color.Magenta("Group:  %s\n", currentExam.Group)
+		}
 	}
 }

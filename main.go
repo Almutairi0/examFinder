@@ -16,10 +16,12 @@ func main() {
 	fileFlag := flag.String("file", "", "path to the exam schedule PDF or Excel file (.xlsx/.xlsm) (skips the interactive file picker)")
 	coursesFlag := flag.String("courses", "", "comma-separated course codes, e.g. MATH101,CS211")
 	formatFlag := flag.String("format", "text", "output format: text or ics")
+	extraFlag := flag.String("extra", "", "JSON file of exams typed in by hand, for pages of the PDF that are a picture (e.g. web/extra-exams.json)")
+	groupFlag := flag.String("group", "", `for courses with separate exams per group, keep only this group, e.g. "Male students" or "Female students and branches"`)
 	flag.Parse()
 
 	if *fileFlag != "" {
-		runNonInteractive(*fileFlag, *coursesFlag, *formatFlag)
+		runNonInteractive(*fileFlag, *coursesFlag, *formatFlag, *extraFlag, *groupFlag)
 		return
 	}
 
@@ -29,7 +31,7 @@ func main() {
 // runNonInteractive drives the flag-based flow:
 //
 //	examsFinder --file Exams.pdf --courses MATH101,CS211 --format ics
-func runNonInteractive(schedulePath, coursesCSV, format string) {
+func runNonInteractive(schedulePath, coursesCSV, format, extraPath, group string) {
 	if coursesCSV == "" {
 		log.Fatalf("--courses is required when --file is set (e.g. --courses MATH101,CS211)")
 	}
@@ -48,6 +50,10 @@ func runNonInteractive(schedulePath, coursesCSV, format string) {
 	}
 
 	found := findExams(rawText, targetCourses)
+	if extraPath != "" {
+		found = addExtra(found, extraPath, targetCourses, exams.All(rawText))
+	}
+	found = exams.ForGroup(found, group)
 
 	switch strings.ToLower(format) {
 	case "ics":
@@ -132,4 +138,32 @@ func findExams(rawText string, targetCourses []string) []exams.Exam {
 		fmt.Printf("Found target course! %s\n", e.Code)
 	}
 	return found
+}
+
+// addExtra adds the exams for targetCourses from a JSON file of exams typed
+// in by hand (see exams.ExtraFile), when they belong to the same exam period.
+func addExtra(found []exams.Exam, extraPath string, targetCourses []string, schedule []exams.Exam) []exams.Exam {
+	data, err := os.ReadFile(extraPath)
+	if err != nil {
+		log.Fatalf("Failed to read %v: %v", extraPath, err)
+	}
+	extra, err := exams.ParseExtra(data)
+	if err != nil {
+		log.Fatalf("Failed to read %v: %v", extraPath, err)
+	}
+	want := map[string]bool{}
+	for _, c := range targetCourses {
+		want[strings.ToUpper(c)] = true
+	}
+	var chosen []exams.Exam
+	for _, e := range extra {
+		if want[strings.ToUpper(e.Code)] {
+			chosen = append(chosen, e)
+		}
+	}
+	merged, added := exams.Merge(found, chosen, schedule)
+	for _, e := range merged[len(merged)-added:] {
+		fmt.Printf("Found target course! %s (from %s)\n", e.Code, extraPath)
+	}
+	return merged
 }

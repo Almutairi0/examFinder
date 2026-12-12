@@ -6,6 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const TZ = "Asia/Riyadh";
   const STORE_KEY = "examsFinder.courses";
+  const GROUP_KEY = "examsFinder.group";
 
   const el = {
     file: $("file"), drop: $("drop"), status: $("status"), official: $("official"),
@@ -13,10 +14,13 @@
     count: $("count"), courses: $("courses"),
     stepExams: $("step-exams"), empty: $("empty"), exams: $("exams"),
     actions: $("actions"), download: $("download"), skipped: $("skipped"),
+    pictures: $("pictures"), groupBox: $("group-box"), groups: $("groups"),
   };
 
   let allExams = [];                       // every exam in the schedule
   let chosen = new Set(loadChosen());      // course codes the student ticked
+  let group = loadGroup();                 // "" = show every group's exam
+  let extraText = "";                      // extra-exams.json, if the site has one
 
   // ---------- WebAssembly ----------
 
@@ -40,7 +44,7 @@
     setStatus(`Reading ${label}…`);
     // Let the status paint before the (synchronous) parse runs.
     return new Promise((resolve) => setTimeout(() => {
-      const res = JSON.parse(globalThis.examsFinder.parse(new Uint8Array(bytes)));
+      const res = JSON.parse(globalThis.examsFinder.parse(new Uint8Array(bytes), extraText));
       if (res.error) {
         setStatus(`That file didn't work: ${res.error}. Check that it is the exam schedule PDF.`, true);
         return resolve(false);
@@ -52,12 +56,35 @@
       allExams = res.exams;
       const codes = new Set(allExams.map((e) => e.code));
       setStatus(`Found ${allExams.length} exams for ${codes.size} courses in ${label}.`);
+      showPictureNote(res.picturePages || [], res.extraAdded || 0);
       renderCourses();
       renderExams();
       el.stepCourses.hidden = false;
       el.stepExams.hidden = false;
       resolve(true);
     }, 30));
+  }
+
+  // Some pages of the PDF are a pasted picture of a table, which can't be read
+  // as text. The site can fill those in from extra-exams.json.
+  function showPictureNote(pages, extraAdded) {
+    el.pictures.hidden = pages.length === 0;
+    if (pages.length === 0) return;
+    const which = pages.length === 1 ? `Page ${pages[0]} of this PDF is` : `Pages ${pages.join(", ")} of this PDF are`;
+    if (extraAdded > 0) {
+      el.pictures.className = "note";
+      el.pictures.textContent = `${which} a picture, not text. Its ${extraAdded} exams (the general preparation courses) were added from a list typed in from the official schedule.`;
+    } else {
+      el.pictures.className = "warn";
+      el.pictures.textContent = `${which} a picture, not text, so its exams can't be read here. Check that page in the PDF.`;
+    }
+  }
+
+  async function loadExtra() {
+    try {
+      const resp = await fetch("extra-exams.json", { cache: "no-cache" });
+      if (resp.ok) extraText = await resp.text();
+    } catch (_) { /* no extra exams */ }
   }
 
   async function readFile(file) {
@@ -138,10 +165,32 @@
   function selectedExams() {
     return allExams
       .filter((e) => chosen.has(e.code))
+      .filter((e) => !group || !e.group || e.group === group)
       .sort((a, b) => (a.start || a.date || "~").localeCompare(b.start || b.date || "~"));
   }
 
+  // Some courses hold their exam at different times for different groups of
+  // students. When a ticked course does, ask which group the student is in.
+  function renderGroups() {
+    const groups = [...new Set(allExams.filter((e) => chosen.has(e.code) && e.group).map((e) => e.group))];
+    el.groupBox.hidden = groups.length === 0;
+    if (groups.length === 0) return;
+    el.groups.replaceChildren();
+    for (const [value, text] of [...groups.map((g) => [g, g]), ["", "Show both"]]) {
+      const label = document.createElement("label");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "group";
+      radio.value = value;
+      radio.checked = value === group;
+      radio.addEventListener("change", () => { group = value; saveGroup(); renderExams(); });
+      label.append(radio, ` ${text}`);
+      el.groups.append(label);
+    }
+  }
+
   function renderExams() {
+    renderGroups();
     const list = selectedExams();
     el.exams.replaceChildren();
     el.empty.hidden = list.length > 0;
@@ -172,6 +221,7 @@
       addFact(facts, "Date", e.date ? `${formatDate(e.date)}` : "Unknown, check the official PDF");
       addFact(facts, "Time", e.start ? `${formatTime(e.start)} to ${formatTime(e.end)}` : "Time unknown, check the official PDF");
       addFact(facts, "Place", e.place || "Check the official PDF");
+      if (e.group) addFact(facts, "Group", e.group);
 
       li.append(head, facts);
       el.exams.append(li);
@@ -218,7 +268,7 @@
 
   function download() {
     const codes = [...new Set(selectedExams().map((e) => e.code))];
-    const res = JSON.parse(globalThis.examsFinder.ics(codes));
+    const res = JSON.parse(globalThis.examsFinder.ics(codes, group));
     if (res.skipped && res.skipped.length) {
       el.skipped.textContent = `Left out of the file because their date or time couldn't be read: ${res.skipped.join(", ")}. Check them in the official schedule.`;
       el.skipped.hidden = false;
@@ -244,6 +294,14 @@
 
   function saveChosen() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify([...chosen])); } catch (_) { /* private mode */ }
+  }
+
+  function loadGroup() {
+    try { return localStorage.getItem(GROUP_KEY) || ""; } catch (_) { return ""; }
+  }
+
+  function saveGroup() {
+    try { localStorage.setItem(GROUP_KEY, group); } catch (_) { /* private mode */ }
   }
 
   // ---------- Wiring ----------
@@ -277,7 +335,7 @@
     if (!el.file.disabled) readFile(ev.dataTransfer.files[0]);
   });
 
-  startReader()
+  Promise.all([startReader(), loadExtra()])
     .then(async () => {
       el.file.disabled = false;
       if (!(await loadOfficial())) setStatus("Ready. Choose the exam schedule PDF.");

@@ -27,15 +27,19 @@ func BuildCalendar(exams []Exam) (cal *ics.Calendar, added int, skipped []string
 
 		event := cal.AddEvent(eventUID(e.Code, seen))
 		event.SetDtStampTime(made)
-		event.SetSummary(e.Title)
-		event.SetDescription("Final Exam")
+		event.SetSummary(summary(e))
+		description := "Final Exam"
+		if e.Group != "" {
+			description += " (" + e.Group + ")"
+		}
+		event.SetDescription(description)
 		event.SetLocation(e.Place)
 		event.SetStartAt(startTime)
 		event.SetEndAt(endTime)
 
 		reminder := ics.NewAlarm("")
-		reminder.SetSummary(fmt.Sprintf("%v coming in 2 hours", e.Title))
-		reminder.SetDescription(fmt.Sprintf("%v coming in 2 hours", e.Title))
+		reminder.SetSummary(fmt.Sprintf("%v coming in 2 hours", summary(e)))
+		reminder.SetDescription(fmt.Sprintf("%v coming in 2 hours", summary(e)))
 		reminder.SetAction(ics.ActionDisplay)
 		reminder.SetTrigger("-PT2H")
 		event.AddVAlarm(reminder)
@@ -44,6 +48,12 @@ func BuildCalendar(exams []Exam) (cal *ics.Calendar, added int, skipped []string
 	}
 
 	return cal, added, skipped
+}
+
+// summary is the event title: the course code, then its title, so courses
+// that share a title (or have none) can still be told apart.
+func summary(e Exam) string {
+	return strings.TrimSpace(strings.ToUpper(e.Code) + " " + e.Title)
 }
 
 // ICS returns the calendar for exams as the text of an .ics file, and the

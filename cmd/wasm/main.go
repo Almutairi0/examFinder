@@ -6,12 +6,16 @@
 //
 // It puts one object on the page, examsFinder, with two functions:
 //
-//	examsFinder.parse(bytes)  // bytes: a Uint8Array holding the schedule PDF
-//	examsFinder.ics(codes)    // codes: an array of course codes from parse
+//	examsFinder.parse(bytes, extra)  // bytes: a Uint8Array holding the schedule PDF
+//	                                 // extra: optional text of extra-exams.json
+//	examsFinder.ics(codes, group)    // codes: course codes from parse; group: optional
 //
-// Both return a JSON string. parse returns {"exams": [...]} with every exam in
-// the schedule, or {"error": "..."}. ics returns {"ics": "...", "added": n,
-// "skipped": [...]} for the exams of the chosen courses from the last parse.
+// Both return a JSON string. parse returns {"exams": [...], "picturePages":
+// [...], "extraAdded": n} with every exam in the schedule (plus the typed-in
+// extra exams for the same exam period), or {"error": "..."}. ics returns
+// {"ics": "...", "added": n, "skipped": [...]} for the exams of the chosen
+// courses from the last parse, keeping only the given group's exams where a
+// course has one per group.
 package main
 
 import (
@@ -60,7 +64,23 @@ func parse(_ js.Value, args []js.Value) (result any) {
 		return toJSON(map[string]string{"error": "could not read this PDF: " + err.Error()})
 	}
 
-	lastParsed = exams.All(text)
+	all := exams.All(text)
+	lastParsed = all
+
+	extraAdded := 0
+	if len(args) > 1 && args[1].Type() == js.TypeString && args[1].String() != "" {
+		extra, err := exams.ParseExtra([]byte(args[1].String()))
+		if err != nil {
+			return toJSON(map[string]string{"error": err.Error()})
+		}
+		lastParsed, extraAdded = exams.Merge(all, extra, all)
+	}
+
+	picturePages, _ := exams.PicturePages(data)
+	if picturePages == nil {
+		picturePages = []int{}
+	}
+
 	out := make([]webExam, 0, len(lastParsed))
 	for _, e := range lastParsed {
 		w := webExam{Exam: e}
@@ -70,7 +90,7 @@ func parse(_ js.Value, args []js.Value) (result any) {
 		}
 		out = append(out, w)
 	}
-	return toJSON(map[string]any{"exams": out})
+	return toJSON(map[string]any{"exams": out, "picturePages": picturePages, "extraAdded": extraAdded})
 }
 
 func buildICS(_ js.Value, args []js.Value) any {
@@ -85,8 +105,13 @@ func buildICS(_ js.Value, args []js.Value) any {
 	for _, c := range codes {
 		want[c] = true
 	}
+	group := ""
+	if len(args) > 1 && args[1].Type() == js.TypeString {
+		group = args[1].String()
+	}
+
 	var chosen []exams.Exam
-	for _, e := range lastParsed {
+	for _, e := range exams.ForGroup(lastParsed, group) {
 		if want[e.Code] {
 			chosen = append(chosen, e)
 		}

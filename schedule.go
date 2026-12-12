@@ -27,5 +27,12 @@ func readPdf(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return exams.ReadPDF(data)
+	text, err := exams.ReadPDF(data)
+	if err != nil {
+		return "", err
+	}
+	if pages, err := exams.PicturePages(data); err == nil && len(pages) > 0 {
+		fmt.Fprintf(os.Stderr, "Note: page(s) %v of %s are a picture, not text, so their exams can't be read. Add them with --extra (see web/extra-exams.json).\n", pages, filepath.Base(path))
+	}
+	return text, nil
 }
