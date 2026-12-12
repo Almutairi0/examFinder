@@ -36,6 +36,7 @@ func writeICS(exams []exam, filename string) {
 func buildCalendar(exams []exam) (cal *ics.Calendar, added int, skipped []string) {
 	cal = ics.NewCalendar()
 	cal.SetMethod(ics.MethodPublish)
+	seen := map[string]int{}
 
 	for _, currentExam := range exams {
 		startTime, endTime, err := parseExamTimes(currentExam.examDate, currentExam.examTime)
@@ -45,7 +46,7 @@ func buildCalendar(exams []exam) (cal *ics.Calendar, added int, skipped []string
 			continue
 		}
 
-		event := cal.AddEvent(fmt.Sprintf("%d-%s@examfinder.local", time.Now().UnixNano(), currentExam.courseCode))
+		event := cal.AddEvent(eventUID(currentExam.courseCode, seen))
 		event.SetSummary(currentExam.courseTitle)
 		event.SetDescription("Final Exam")
 		event.SetLocation(currentExam.examPlace)
@@ -64,6 +65,18 @@ func buildCalendar(exams []exam) (cal *ics.Calendar, added int, skipped []string
 	}
 
 	return cal, added, skipped
+}
+
+// eventUID gives each exam an ID built from its course code, so importing
+// the same schedule again updates the events instead of adding copies. A code
+// that appears more than once gets -2, -3, ... after it.
+func eventUID(courseCode string, seen map[string]int) string {
+	code := strings.ToUpper(courseCode)
+	seen[code]++
+	if n := seen[code]; n > 1 {
+		code = fmt.Sprintf("%s-%d", code, n)
+	}
+	return code + "@examfinder.local"
 }
 
 // examLocation is the time zone the schedule's times are written in. The

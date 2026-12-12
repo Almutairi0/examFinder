@@ -39,3 +39,26 @@ func TestBuildCalendarSkipsUnreadableTimes(t *testing.T) {
 		t.Fatalf("start = %s, want %s", start, want)
 	}
 }
+
+func TestBuildCalendarStableUIDs(t *testing.T) {
+	exams := []exam{
+		{courseCode: "CSCE364", courseTitle: "Computer Graphics", examDate: "2026-06-18", examTime: "09:00--11:00 AM"},
+		{courseCode: "SENG361", courseTitle: "Software as a Service", examDate: "2026-06-20", examTime: "01:00-03:00 PM"},
+		{courseCode: "seng361", courseTitle: "Software as a Service", examDate: "2026-06-21", examTime: "01:00-03:00 PM"},
+	}
+	uids := func() []string {
+		cal, _, _ := buildCalendar(exams)
+		var ids []string
+		for _, e := range cal.Events() {
+			ids = append(ids, e.Id())
+		}
+		return ids
+	}
+	first, second := uids(), uids()
+	want := []string{"CSCE364@examfinder.local", "SENG361@examfinder.local", "SENG361-2@examfinder.local"}
+	for i := range want {
+		if first[i] != want[i] || second[i] != want[i] {
+			t.Fatalf("UIDs = %v then %v, want %v both times", first, second, want)
+		}
+	}
+}
