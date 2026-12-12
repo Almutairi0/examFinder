@@ -36,6 +36,18 @@ func TestExtractExamsSpaceBeforeColon(t *testing.T) {
 	}
 }
 
+func TestExtractExamsDotInDate(t *testing.T) {
+	raw := "CSCE102 Computer Programming II 2026-06·09 Tuesday 09:00 -11:00 AM At College"
+	got := extractExams(raw, []string{"CSCE102"})
+	if len(got) != 1 {
+		t.Fatalf("want 1 exam, got %d", len(got))
+	}
+	e := got[0]
+	if e.examDate != "2026-06-09" || e.courseTitle != "Computer Programming II" {
+		t.Fatalf("bad parse: %+v", e)
+	}
+}
+
 // TestSamplePDFTimes reads every exam in the bundled sample schedule and
 // checks that no stray time digits end up in a course title.
 func TestSamplePDFTimes(t *testing.T) {
@@ -50,6 +62,9 @@ func TestSamplePDFTimes(t *testing.T) {
 	}
 	stray := regexp.MustCompile(`\d{1,2}\s*:\s*\d{2}`)
 	for _, e := range exams {
+		if _, _, err := parseExamTimes(e.examDate, e.examTime); err != nil {
+			t.Errorf("%s: unreadable date or time: %v", e.courseCode, err)
+		}
 		if stray.MatchString(e.courseTitle) {
 			t.Errorf("%s: time in title %q (examTime %q)", e.courseCode, e.courseTitle, e.examTime)
 		}
