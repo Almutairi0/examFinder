@@ -1,6 +1,7 @@
-package main
+package exams
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -19,12 +20,12 @@ func TestParseExamTimesUsesRiyadhTime(t *testing.T) {
 }
 
 func TestBuildCalendarSkipsUnreadableTimes(t *testing.T) {
-	exams := []exam{
-		{courseCode: "CSCE364", courseTitle: "Computer Graphics", examDate: "2026-06-18", examTime: "09:00--11:00 AM", examPlace: "At College"},
-		{courseCode: "CSCE102", courseTitle: "Computer Programming II", examDate: "", examTime: "09:00--11:00 AM", examPlace: "At College"},
-		{courseCode: "MATH101", courseTitle: "Calculus I", examDate: "2026-06-20", examTime: "", examPlace: "At College"},
+	exams := []Exam{
+		{Code: "CSCE364", Title: "Computer Graphics", Date: "2026-06-18", Time: "09:00--11:00 AM", Place: "At College"},
+		{Code: "CSCE102", Title: "Computer Programming II", Date: "", Time: "09:00--11:00 AM", Place: "At College"},
+		{Code: "MATH101", Title: "Calculus I", Date: "2026-06-20", Time: "", Place: "At College"},
 	}
-	cal, added, skipped := buildCalendar(exams)
+	cal, added, skipped := BuildCalendar(exams)
 	if added != 1 || len(cal.Events()) != 1 {
 		t.Fatalf("want 1 event, got added=%d events=%d", added, len(cal.Events()))
 	}
@@ -41,13 +42,13 @@ func TestBuildCalendarSkipsUnreadableTimes(t *testing.T) {
 }
 
 func TestBuildCalendarStableUIDs(t *testing.T) {
-	exams := []exam{
-		{courseCode: "CSCE364", courseTitle: "Computer Graphics", examDate: "2026-06-18", examTime: "09:00--11:00 AM"},
-		{courseCode: "SENG361", courseTitle: "Software as a Service", examDate: "2026-06-20", examTime: "01:00-03:00 PM"},
-		{courseCode: "seng361", courseTitle: "Software as a Service", examDate: "2026-06-21", examTime: "01:00-03:00 PM"},
+	exams := []Exam{
+		{Code: "CSCE364", Title: "Computer Graphics", Date: "2026-06-18", Time: "09:00--11:00 AM"},
+		{Code: "SENG361", Title: "Software as a Service", Date: "2026-06-20", Time: "01:00-03:00 PM"},
+		{Code: "seng361", Title: "Software as a Service", Date: "2026-06-21", Time: "01:00-03:00 PM"},
 	}
 	uids := func() []string {
-		cal, _, _ := buildCalendar(exams)
+		cal, _, _ := BuildCalendar(exams)
 		var ids []string
 		for _, e := range cal.Events() {
 			ids = append(ids, e.Id())
@@ -59,6 +60,22 @@ func TestBuildCalendarStableUIDs(t *testing.T) {
 	for i := range want {
 		if first[i] != want[i] || second[i] != want[i] {
 			t.Fatalf("UIDs = %v then %v, want %v both times", first, second, want)
+		}
+	}
+}
+
+func TestICSHasOneEventPerReadableExam(t *testing.T) {
+	data, added, skipped := ICS([]Exam{
+		{Code: "CSCE364", Title: "Computer Graphics", Date: "2026-06-18", Time: "09:00-11:00 AM", Place: "At College"},
+		{Code: "CSCE102", Title: "Computer Programming II", Date: "2026-06-19"},
+	})
+	text := string(data)
+	if added != 1 || len(skipped) != 1 || strings.Count(text, "BEGIN:VEVENT") != 1 {
+		t.Fatalf("added=%d skipped=%v events=%d", added, skipped, strings.Count(text, "BEGIN:VEVENT"))
+	}
+	for _, want := range []string{"UID:CSCE364@examfinder.local", "DTSTART:20260618T060000Z", "TRIGGER:-PT2H", "DTSTAMP:"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("ICS is missing %q:\n%s", want, text)
 		}
 	}
 }

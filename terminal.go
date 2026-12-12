@@ -4,26 +4,27 @@ import (
 	"fmt"
 	"time"
 
+	"examsFinder/m/exams"
 	"github.com/fatih/color"
 )
 
-func printExamsToTerminal(exams []exam) {
-	for _, currentExam := range exams {
+func printExamsToTerminal(found []exams.Exam) {
+	for _, currentExam := range found {
 		fmt.Println("\n------")
-		color.Cyan("Code:   %s\n", currentExam.courseCode)
-		color.Blue("Title:  %s\n", currentExam.courseTitle)
+		color.Cyan("Code:   %s\n", currentExam.Code)
+		color.Blue("Title:  %s\n", currentExam.Title)
 
-		examTimeObj, err := time.Parse("2006-01-02", currentExam.examDate)
+		examTimeObj, err := time.Parse("2006-01-02", currentExam.Date)
 		if err != nil {
-			color.Green("Date:   %s (%s)\n", currentExam.examDate, currentExam.examDay)
+			color.Green("Date:   %s (%s)\n", currentExam.Date, currentExam.Day)
 		} else {
 			now := time.Now()
 			today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 			daysLeft := int(examTimeObj.Sub(today).Hours() / 24)
-			color.Green("Date:   %s (%s) [%d days left]\n", currentExam.examDate, currentExam.examDay, daysLeft)
+			color.Green("Date:   %s (%s) [%d days left]\n", currentExam.Date, currentExam.Day, daysLeft)
 		}
 
-		color.White("Time:   %s\n", currentExam.examTime)
-		color.Yellow("Place:  %s\n", currentExam.examPlace)
+		color.White("Time:   %s\n", currentExam.Time)
+		color.Yellow("Place:  %s\n", currentExam.Place)
 	}
 }

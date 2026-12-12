@@ -8,16 +8,9 @@ import (
 	"os"
 	"strconv"
 	"strings"
-)
 
-type exam struct {
-	courseCode  string
-	courseTitle string
-	examDate    string
-	examDay     string
-	examTime    string
-	examPlace   string
-}
+	"examsFinder/m/exams"
+)
 
 func main() {
 	fileFlag := flag.String("file", "", "path to the exam schedule PDF or Excel file (.xlsx/.xlsm) (skips the interactive file picker)")
@@ -54,13 +47,13 @@ func runNonInteractive(schedulePath, coursesCSV, format string) {
 		log.Fatalf("Failed to read %v: %v", schedulePath, err)
 	}
 
-	exams := extractExams(rawText, targetCourses)
+	found := findExams(rawText, targetCourses)
 
 	switch strings.ToLower(format) {
 	case "ics":
-		writeICS(exams, "my_exam_schedule.ics")
+		writeICS(found, "my_exam_schedule.ics")
 	default:
-		printExamsToTerminal(exams)
+		printExamsToTerminal(found)
 	}
 }
 
@@ -122,11 +115,21 @@ func runInteractive() {
 		log.Fatalf("Failed to read %v: %v", selectedPDF, err)
 	}
 
-	exams := extractExams(rawText, targetCourses)
+	found := findExams(rawText, targetCourses)
 
 	if outputMode == 2 {
-		writeICS(exams, "my_exam_schedule.ics")
+		writeICS(found, "my_exam_schedule.ics")
 	} else {
-		printExamsToTerminal(exams)
+		printExamsToTerminal(found)
 	}
+}
+
+// findExams pulls the exams for targetCourses out of the schedule text and
+// says which course codes it found.
+func findExams(rawText string, targetCourses []string) []exams.Exam {
+	found := exams.Extract(rawText, targetCourses)
+	for _, e := range found {
+		fmt.Printf("Found target course! %s\n", e.Code)
+	}
+	return found
 }
