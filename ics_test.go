@@ -17,3 +17,25 @@ func TestParseExamTimesUsesRiyadhTime(t *testing.T) {
 		t.Fatalf("got %s to %s, want %s to %s", start.UTC(), end.UTC(), wantStart, wantEnd)
 	}
 }
+
+func TestBuildCalendarSkipsUnreadableTimes(t *testing.T) {
+	exams := []exam{
+		{courseCode: "CSCE364", courseTitle: "Computer Graphics", examDate: "2026-06-18", examTime: "09:00--11:00 AM", examPlace: "At College"},
+		{courseCode: "CSCE102", courseTitle: "Computer Programming II", examDate: "", examTime: "09:00--11:00 AM", examPlace: "At College"},
+		{courseCode: "MATH101", courseTitle: "Calculus I", examDate: "2026-06-20", examTime: "", examPlace: "At College"},
+	}
+	cal, added, skipped := buildCalendar(exams)
+	if added != 1 || len(cal.Events()) != 1 {
+		t.Fatalf("want 1 event, got added=%d events=%d", added, len(cal.Events()))
+	}
+	if len(skipped) != 2 || skipped[0] != "CSCE102" || skipped[1] != "MATH101" {
+		t.Fatalf("skipped = %v, want [CSCE102 MATH101]", skipped)
+	}
+	start, err := cal.Events()[0].GetStartAt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := time.Date(2026, 6, 18, 6, 0, 0, 0, time.UTC); !start.Equal(want) {
+		t.Fatalf("start = %s, want %s", start, want)
+	}
+}

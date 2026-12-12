@@ -12,22 +12,43 @@ import (
 )
 
 func writeICS(exams []exam, filename string) {
-	cal := ics.NewCalendar()
+	cal, added, skipped := buildCalendar(exams)
+
+	if len(skipped) > 0 {
+		fmt.Printf("\nLeft out %d exam(s) whose date or time could not be read: %s. Check them in the official schedule.\n", len(skipped), strings.Join(skipped, ", "))
+	}
+
+	if added == 0 {
+		fmt.Println("No matching exams found - nothing to write.")
+		return
+	}
+
+	err := os.WriteFile(filename, []byte(cal.Serialize(ics.WithNewLineWindows)), 0644)
+	if err != nil {
+		log.Fatalf("Error saving collective ICS file: %v", err)
+	}
+	fmt.Printf("\n Success! All exams compiled into a single file: %s\n", filename)
+}
+
+// buildCalendar turns exams into calendar events. An exam whose date or time
+// can't be read is left out (and its course code returned in skipped) rather
+// than given a made-up time.
+func buildCalendar(exams []exam) (cal *ics.Calendar, added int, skipped []string) {
+	cal = ics.NewCalendar()
 	cal.SetMethod(ics.MethodPublish)
-	hasCalEvents := false
 
 	for _, currentExam := range exams {
+		startTime, endTime, err := parseExamTimes(currentExam.examDate, currentExam.examTime)
+		if err != nil {
+			log.Printf("Skipping %s: could not read its exam date or time: %v", currentExam.courseCode, err)
+			skipped = append(skipped, currentExam.courseCode)
+			continue
+		}
+
 		event := cal.AddEvent(fmt.Sprintf("%d-%s@examfinder.local", time.Now().UnixNano(), currentExam.courseCode))
 		event.SetSummary(currentExam.courseTitle)
 		event.SetDescription("Final Exam")
 		event.SetLocation(currentExam.examPlace)
-
-		startTime, endTime, err := parseExamTimes(currentExam.examDate, currentExam.examTime)
-		if err != nil {
-			log.Printf("Error parsing exam time for %s: %v. Using fallback times.", currentExam.courseCode, err)
-			startTime = time.Now()
-			endTime = time.Now().Add(2 * time.Hour)
-		}
 		event.SetStartAt(startTime)
 		event.SetEndAt(endTime)
 
@@ -38,20 +59,11 @@ func writeICS(exams []exam, filename string) {
 		reminder.SetTrigger("-PT2H")
 		event.AddVAlarm(reminder)
 
-		hasCalEvents = true
+		added++
 		fmt.Printf("Added %s to calendar stream.\n", currentExam.courseCode)
 	}
 
-	if !hasCalEvents {
-		fmt.Println("No matching exams found - nothing to write.")
-		return
-	}
-
-	err := os.WriteFile(filename, []byte(cal.Serialize(ics.WithNewLineWindows)), 0644)
-	if err != nil {
-		log.Fatalf("Error saving collective ICS file: %v", err)
-	}
-	fmt.Printf("\n Success! All exams compiled into a single file: %s\n", filename)
+	return cal, added, skipped
 }
 
 // examLocation is the time zone the schedule's times are written in. The
