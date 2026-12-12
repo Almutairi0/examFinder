@@ -21,6 +21,9 @@ func extractExams(rawText string, targetCourses []string) []exam {
 
 	// Some PDFs split "2026-12-24" / "01:00-03:00" into "2026 - 12 - 24"; rejoin them.
 	rawText = regexp.MustCompile(`(\d)\s+-\s+(\d)`).ReplaceAllString(rawText, "$1-$2")
+	// Some PDFs also put a space around the colon of a time ("09 :00", "03: 00"); rejoin
+	// it so the time regex sees "09:00" instead of a stray "09" and ":00".
+	rawText = regexp.MustCompile(`(\d{1,2})\s*:\s*(\d{2})`).ReplaceAllString(rawText, "$1:$2")
 	words := strings.Fields(rawText)
 	var exams []exam
 
