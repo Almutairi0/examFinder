@@ -54,6 +54,20 @@ func writeICS(exams []exam, filename string) {
 	fmt.Printf("\n Success! All exams compiled into a single file: %s\n", filename)
 }
 
+// examLocation is the time zone the schedule's times are written in. The
+// University of Hail is in Saudi Arabia (UTC+3, no daylight saving), so times
+// must not depend on the time zone of the machine running examsFinder.
+var examLocation = loadExamLocation()
+
+func loadExamLocation() *time.Location {
+	loc, err := time.LoadLocation("Asia/Riyadh")
+	if err != nil {
+		// No time zone database on this system: Riyadh is a fixed UTC+3.
+		return time.FixedZone("+03", 3*60*60)
+	}
+	return loc
+}
+
 func parseExamTimes(dateStr, timeStr string) (time.Time, time.Time, error) {
 	timeRegex := regexp.MustCompile(`\d{2}:\d{2}`)
 	times := timeRegex.FindAllString(timeStr, -1)
@@ -79,12 +93,12 @@ func parseExamTimes(dateStr, timeStr string) (time.Time, time.Time, error) {
 
 	layout := "2006-01-02 03:04 PM"
 
-	startTime, err := time.ParseInLocation(layout, startTemplate, time.Local)
+	startTime, err := time.ParseInLocation(layout, startTemplate, examLocation)
 	if err != nil {
 		return time.Time{}, time.Time{}, err
 	}
 
-	endTime, err := time.ParseInLocation(layout, endTemplate, time.Local)
+	endTime, err := time.ParseInLocation(layout, endTemplate, examLocation)
 	if err != nil {
 		return time.Time{}, time.Time{}, err
 	}
