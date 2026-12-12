@@ -1,2 +1,5 @@
 *.exe
 *.ics
+web/dist/
+.wrangler/
+node_modules/

@@ -2,6 +2,8 @@
 
 A fast, terminal-based CLI written in Go that scrapes, filters, and extracts specific exam schedules from a raw university exam-schedule PDF — then either prints them straight to your terminal or exports them as a `.ics` calendar file, complete with a 2-hour-before reminder alarm.
 
+There is also a **website** version: the same Go parser compiled to WebAssembly, so students can pick their courses and download their `.ics` in the browser. See [Website](#website).
+
 ## Features
 
 - Parses university exam-schedule PDFs **and Excel workbooks (`.xlsx` / `.xlsm`)** directly — no manual copy-pasting
@@ -73,15 +75,59 @@ The PDF (or every sheet of the Excel workbook, row by row, with date cells norma
 
 ## Project layout
 
-| File | What it does |
+| Path | What it does |
 |------|--------------|
+| `exams/` | The parser as a package that works on bytes: reads PDF text, finds course codes and exams, builds the `.ics`. Shared by the CLI and the website |
 | `main.go` | Flag parsing and the two run modes (flags and interactive prompts) |
 | `schedule.go` | Picks a reader by file extension and reads PDF text |
-| `excel.go` | Flattens Excel sheets to text and normalizes date cells |
-| `parse.go` | Scans the text and pulls out the exams for your courses |
+| `excel.go` | Flattens Excel sheets to text and normalizes date cells (CLI only) |
+| `output.go` | Writes the `.ics` file for the CLI |
 | `terminal.go` | Color-coded terminal output with the days-left countdown |
-| `ics.go` | Builds the `.ics` calendar with a 2-hour reminder per exam |
 | `find.go` | Finds schedule files in the current folder |
+| `cmd/wasm/` | WebAssembly entry point for the website |
+| `web/` | The website: `index.html`, `app.js`, `style.css`, `_headers` and `build.sh` |
+| `wrangler.jsonc` | Cloudflare Worker config that serves `web/dist` |
+
+## Website
+
+The site runs entirely in the browser. `cmd/wasm` compiles the `exams` package to WebAssembly and gives the page two functions, `examsFinder.parse(bytes)` and `examsFinder.ics(codes)`. The student's PDF is read on their own device and is never uploaded; nothing is sent back to a server. The page lists every course in the schedule, the student ticks theirs, sees their exams with the days left, and downloads one `.ics` with a 2-hour reminder for each exam. Exam times are read as Riyadh time (UTC+3), whatever the student's own time zone.
+
+It is hosted as a Cloudflare Worker that only serves static files (no Worker script), at `exams.almutairi0.dev`.
+
+### Build
+
+Needs Go and, to run or deploy, Node.js for `npx wrangler`.
+
+```bash
+./web/build.sh
+```
+
+This writes `web/dist/`: `examsfinder.wasm` (about 6.4 MB, 1.8 MB gzipped), `wasm_exec.js` copied from the same Go version, the page files and `_headers` (security headers). `web/dist/` is not committed.
+
+### Run it locally
+
+```bash
+./web/build.sh
+npx wrangler dev
+```
+
+Then open http://localhost:8787 and drop in a schedule PDF, for example `assets/exams252.pdf`.
+
+### Ship the official schedule (optional)
+
+If `web/schedule.pdf` exists when you build, it is copied into the site and the page loads it by default, with a note saying it is the official schedule. Change the date in the `updated` line of `web/index.html` when you replace it. Without that file the page simply asks for a PDF.
+
+### Deploy
+
+```bash
+./web/build.sh
+npx wrangler login     # once
+npx wrangler deploy
+```
+
+`wrangler.jsonc` attaches the Worker to `exams.almutairi0.dev` as a Custom Domain, so Cloudflare creates the DNS record and certificate itself (the name must not already have a CNAME record). It is a separate Worker (`examsfinder-web`), so the portfolio site is not touched. Requests to static assets are free.
+
+To update the schedule later: replace `web/schedule.pdf`, change the date in `web/index.html`, build and deploy again. Students then download a fresh `.ics`; tell them to delete the old exam events first so nothing is doubled.
 
 ## License
 

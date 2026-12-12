@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>examsFinder: your final exams as a calendar</title>
+  <meta name="description" content="Pick your courses from the University of Hail final exam schedule and download your exams as a calendar file. Free, no sign-up, and your PDF never leaves your device.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%85%3C/text%3E%3C/svg%3E">
+  <script src="wasm_exec.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>examsFinder</h1>
+    <p class="lead">Your final exams as a calendar, for the College of Computer Science and Engineering, University of Hail.</p>
+  </header>
+
+  <main>
+    <section id="step-file" aria-labelledby="h-file">
+      <h2 id="h-file"><span class="num">1</span> Your exam schedule</h2>
+
+      <!-- Shown only when the site ships the official schedule (web/schedule.pdf). -->
+      <p id="official" class="note" hidden>
+        Using the official schedule, updated on <strong id="updated">(date)</strong>.
+        <a href="schedule.pdf" download>Download the PDF</a>. You can also drop in another one below.
+      </p>
+
+      <label id="drop" class="drop" for="file">
+        <input id="file" type="file" accept="application/pdf,.pdf" disabled>
+        <span class="drop-main">Drop the exam schedule PDF here, or tap to choose it</span>
+        <span class="drop-sub">The PDF is read on your device. It is never uploaded.</span>
+      </label>
+      <p id="status" class="status" role="status" aria-live="polite">Loading the reader…</p>
+    </section>
+
+    <section id="step-courses" aria-labelledby="h-courses" hidden>
+      <h2 id="h-courses"><span class="num">2</span> Tick your courses</h2>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search by code or name, e.g. CSCE or Graphics" autocomplete="off" aria-label="Search courses">
+        <button id="clear" type="button" class="link">Clear all</button>
+      </div>
+      <p id="count" class="muted"></p>
+      <ul id="courses" class="courses"></ul>
+    </section>
+
+    <section id="step-exams" aria-labelledby="h-exams" hidden>
+      <h2 id="h-exams"><span class="num">3</span> Your exams</h2>
+      <p id="empty" class="muted">Tick at least one course above.</p>
+      <ol id="exams" class="exams"></ol>
+      <div id="actions" class="actions" hidden>
+        <button id="download" type="button" class="primary">Download .ics</button>
+        <p class="muted">One file with all your exams and a reminder 2 hours before each. Open it to add the exams to Google Calendar, Apple Calendar or Outlook. If you added an older file before, delete those exam events first so nothing is doubled.</p>
+        <p id="skipped" class="warn" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Unofficial student project. Always check the official schedule.</strong></p>
+    <p>No accounts, no ads, no tracking. Your PDF is read in your browser and nothing is sent to a server. Your ticked courses are saved only on this device.</p>
+    <p>Made by Abdullah Almutairi. <a href="https://github.com/Almutairi0/examFinder">Source code on GitHub</a>.</p>
+  </footer>
+
+  <noscript><p class="warn">examsFinder needs JavaScript to read the PDF in your browser.</p></noscript>
+</body>
+</html>
