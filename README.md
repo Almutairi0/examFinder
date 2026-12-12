@@ -20,8 +20,8 @@ A fast, terminal-based CLI written in Go that scrapes, filters, and extracts spe
 ## Installation
 
 ```bash
-git clone https://github.com/Almutairi0/examsFinder.git
-cd examsFinder
+git clone https://github.com/Almutairi0/examFinder.git
+cd examFinder
 go build -o examsFinder .
 ```
 
@@ -70,6 +70,18 @@ Place:  College of Science
 ## How it works
 
 The PDF (or every sheet of the Excel workbook, row by row, with date cells normalized to `YYYY-MM-DD`) is parsed to plain text, then scanned token-by-token: whenever a target course code is found, everything up to the next location marker (`College` / `Online`) is classified as a date, weekday, time, AM/PM marker, or exam title — no fixed column offsets, so it's resilient to minor formatting differences across PDF exports.
+
+## Project layout
+
+| File | What it does |
+|------|--------------|
+| `main.go` | Flag parsing and the two run modes (flags and interactive prompts) |
+| `schedule.go` | Picks a reader by file extension and reads PDF text |
+| `excel.go` | Flattens Excel sheets to text and normalizes date cells |
+| `parse.go` | Scans the text and pulls out the exams for your courses |
+| `terminal.go` | Color-coded terminal output with the days-left countdown |
+| `ics.go` | Builds the `.ics` calendar with a 2-hour reminder per exam |
+| `find.go` | Finds schedule files in the current folder |
 
 ## License
 
