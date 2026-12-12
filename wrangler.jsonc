@@ -1,0 +1,12 @@
+// Cloudflare Worker that serves the examsFinder website (web/dist) as static
+// files only: no script runs on the server. Build first with ./web/build.sh.
+{
+  "name": "examsfinder-web",
+  "compatibility_date": "2026-12-12",
+  "assets": {
+    "directory": "./web/dist"
+  },
+  "routes": [
+    { "pattern": "exams.almutairi0.dev", "custom_domain": true }
+  ]
+}

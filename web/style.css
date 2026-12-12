@@ -1,0 +1,121 @@
+:root {
+  --bg: #f7f7f5;
+  --card: #ffffff;
+  --text: #1d1d1f;
+  --muted: #5f6368;
+  --line: #dcdcd7;
+  --accent: #0b6e4f;
+  --accent-soft: #e3f1ec;
+  --warn: #8a4b00;
+  --warn-soft: #fff3e0;
+  --error: #b3261e;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151716;
+    --card: #1f2221;
+    --text: #ececea;
+    --muted: #a6aba8;
+    --line: #3a3f3d;
+    --accent: #4cc39a;
+    --accent-soft: #1d3a30;
+    --warn: #f3b35b;
+    --warn-soft: #3a2c17;
+    --error: #ff8a80;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  max-width: 46rem;
+  padding: 1.5rem 1rem 3rem;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Sans", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+h2 { font-size: 1.15rem; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+.lead { margin: 0.25rem 0 1.5rem; color: var(--muted); }
+
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.num {
+  display: inline-grid; place-items: center;
+  width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  background: var(--accent); color: var(--card);
+  font-size: 0.9rem; font-weight: 700;
+}
+
+.drop {
+  display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+  padding: 1.5rem 1rem; text-align: center; cursor: pointer;
+  border: 2px dashed var(--line); border-radius: 10px;
+}
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+.drop { margin-top: 0.75rem; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop-main { font-weight: 600; }
+.drop-sub, .muted { color: var(--muted); font-size: 0.9rem; }
+
+.status { margin: 0.75rem 0 0; font-size: 0.95rem; }
+.status.error, .warn { color: var(--error); }
+.warn { background: var(--warn-soft); color: var(--warn); padding: 0.6rem 0.8rem; border-radius: 8px; }
+.note { background: var(--accent-soft); padding: 0.6rem 0.8rem; border-radius: 8px; margin-top: 0; }
+
+.toolbar { display: flex; gap: 0.5rem; align-items: center; }
+#search {
+  flex: 1; min-width: 0; padding: 0.6rem 0.75rem; font: inherit;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text);
+}
+button { font: inherit; cursor: pointer; }
+button.link { background: none; border: 0; color: var(--accent); padding: 0.5rem; }
+button.primary {
+  background: var(--accent); color: var(--card); border: 0; border-radius: 8px;
+  padding: 0.75rem 1.25rem; font-weight: 700;
+}
+button.primary:hover { filter: brightness(1.1); }
+
+.courses {
+  list-style: none; margin: 0; padding: 0;
+  max-height: 22rem; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.courses li + li { border-top: 1px solid var(--line); }
+.courses label { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.55rem 0.75rem; cursor: pointer; }
+.courses label:hover { background: var(--accent-soft); }
+.courses input { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; flex: none; align-self: center; }
+.code { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 5.5rem; direction: ltr; unicode-bidi: isolate; text-align: start; }
+
+.exams { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
+.exam { border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 8px; padding: 0.7rem 0.9rem; }
+.exam.past { opacity: 0.55; border-inline-start-color: var(--line); }
+.exam-head { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: baseline; }
+.exam-head .title { flex: 1; }
+.left { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.left.soon { color: var(--warn); font-weight: 700; }
+.exam dl { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.75rem; margin: 0.4rem 0 0; font-size: 0.95rem; }
+.exam dt { color: var(--muted); }
+.exam dd { margin: 0; }
+
+.actions p { margin: 0.6rem 0 0; }
+
+.groups { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 1rem; padding: 0.6rem 0.9rem; }
+.groups legend { padding: 0 0.3rem; font-size: 0.95rem; }
+.groups label { display: block; padding: 0.2rem 0; cursor: pointer; }
+.groups input { accent-color: var(--accent); }
+#pictures { margin: 0.75rem 0 0; }
+
+footer { margin-top: 2rem; color: var(--muted); font-size: 0.85rem; text-align: center; }
+footer p { margin: 0.3rem 0; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }

@@ -1,12 +1,12 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
-	"github.com/ledongthuc/pdf"
+	"examsFinder/m/exams"
 )
 
 // readSchedule dispatches on file extension so PDFs and Excel workbooks both
@@ -23,22 +23,16 @@ func readSchedule(path string) (string, error) {
 }
 
 func readPdf(path string) (string, error) {
-	f, r, err := pdf.Open(path)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
-
-	var buf bytes.Buffer
-	b, err := r.GetPlainText()
+	text, err := exams.ReadPDF(data)
 	if err != nil {
 		return "", err
 	}
-
-	_, err = buf.ReadFrom(b)
-	if err != nil {
-		return "", err
+	if pages, err := exams.PicturePages(data); err == nil && len(pages) > 0 {
+		fmt.Fprintf(os.Stderr, "Note: page(s) %v of %s are a picture, not text, so their exams can't be read. Add them with --extra (see web/extra-exams.json).\n", pages, filepath.Base(path))
 	}
-
-	return buf.String(), nil
+	return text, nil
 }
