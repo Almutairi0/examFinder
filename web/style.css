@@ -33,12 +33,12 @@ body {
   margin: 0 auto;
   max-width: 46rem;
   padding: 1.5rem 1rem 3rem;
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Sans", sans-serif;
   background: var(--bg);
   color: var(--text);
 }
 
-h1 { margin: 0; font-size: 2rem; letter-spacing: -0.02em; color: var(--accent); }
+h1 { margin: 0; font-size: 2rem; letter-spacing: -0.02em; color: var(--accent); text-align: start; }
 h2 { font-size: 1.15rem; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
 .lead { margin: 0.25rem 0 1.5rem; color: var(--muted); }
 
@@ -63,7 +63,9 @@ section {
   border: 2px dashed var(--line); border-radius: 10px;
 }
 .drop:hover, .drop.over, .drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+.drop { margin-top: 0.75rem; }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.other summary { cursor: pointer; color: var(--accent); font-size: 0.95rem; }
 .drop-main { font-weight: 600; }
 .drop-sub, .muted { color: var(--muted); font-size: 0.9rem; }
 
@@ -94,11 +96,11 @@ button.primary:hover { filter: brightness(1.1); }
 .courses label { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.55rem 0.75rem; cursor: pointer; }
 .courses label:hover { background: var(--accent-soft); }
 .courses input { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; flex: none; align-self: center; }
-.code { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 5.5rem; }
+.code { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 5.5rem; direction: ltr; unicode-bidi: isolate; text-align: start; }
 
 .exams { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
-.exam { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 0.7rem 0.9rem; }
-.exam.past { opacity: 0.55; border-left-color: var(--line); }
+.exam { border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 8px; padding: 0.7rem 0.9rem; }
+.exam.past { opacity: 0.55; border-inline-start-color: var(--line); }
 .exam-head { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: baseline; }
 .exam-head .title { flex: 1; }
 .left { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }

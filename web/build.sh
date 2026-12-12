@@ -26,9 +26,13 @@ if [ -f web/extra-exams.json ]; then
   cp web/extra-exams.json web/dist/
 fi
 
-# Optional: ship the official schedule so it loads by default.
-if [ -f web/schedule.pdf ]; then
-  cp web/schedule.pdf web/dist/
+# The official schedule ships with the site and loads by default, so students
+# don't upload anything. Change SCHEDULE when a new term's PDF comes out.
+SCHEDULE="${SCHEDULE:-assets/exams261.pdf}"
+if [ -f "$SCHEDULE" ]; then
+  cp "$SCHEDULE" web/dist/schedule.pdf
+else
+  echo "warning: $SCHEDULE not found; students will have to choose the PDF themselves" >&2
 fi
 
 echo "Built web/dist:"

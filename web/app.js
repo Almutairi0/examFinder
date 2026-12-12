@@ -15,7 +15,18 @@
     stepExams: $("step-exams"), empty: $("empty"), exams: $("exams"),
     actions: $("actions"), download: $("download"), skipped: $("skipped"),
     pictures: $("pictures"), groupBox: $("group-box"), groups: $("groups"),
+    other: $("other"),
   };
+
+  // Arabic names for the student groups the schedule uses.
+  const GROUP_NAMES = {
+    "male students": "الطلاب",
+    "female students and branches": "الطالبات والفروع",
+  };
+  const groupName = (g) => GROUP_NAMES[(g || "").trim().toLowerCase()] || g;
+
+  // Arabic text with Western digits (as the official schedule uses), Gregorian dates.
+  const LOCALE = "ar-u-nu-latn-ca-gregory";
 
   let allExams = [];                       // every exam in the schedule
   let chosen = new Set(loadChosen());      // course codes the student ticked
@@ -41,21 +52,21 @@
   // ---------- Reading a schedule ----------
 
   function readSchedule(bytes, label) {
-    setStatus(`Reading ${label}…`);
+    setStatus(`جارٍ قراءة ${label}…`);
     // Let the status paint before the (synchronous) parse runs.
     return new Promise((resolve) => setTimeout(() => {
       const res = JSON.parse(globalThis.examsFinder.parse(new Uint8Array(bytes), extraText));
       if (res.error) {
-        setStatus(`That file didn't work: ${res.error}. Check that it is the exam schedule PDF.`, true);
+        setStatus(`تعذّرت قراءة هذا الملف (${res.error}). تأكد أنه ملف جدول الاختبارات PDF.`, true);
         return resolve(false);
       }
       if (!res.exams || res.exams.length === 0) {
-        setStatus("No exams were found in that PDF. Check that it is the final exam schedule.", true);
+        setStatus("لم نجد أي اختبارات في هذا الملف. تأكد أنه جدول الاختبارات النهائية.", true);
         return resolve(false);
       }
       allExams = res.exams;
       const codes = new Set(allExams.map((e) => e.code));
-      setStatus(`Found ${allExams.length} exams for ${codes.size} courses in ${label}.`);
+      setStatus(`وجدنا ${allExams.length} اختبارًا لـ ${codes.size} مقررًا في ${label}.`);
       showPictureNote(res.picturePages || [], res.extraAdded || 0);
       renderCourses();
       renderExams();
@@ -70,13 +81,13 @@
   function showPictureNote(pages, extraAdded) {
     el.pictures.hidden = pages.length === 0;
     if (pages.length === 0) return;
-    const which = pages.length === 1 ? `Page ${pages[0]} of this PDF is` : `Pages ${pages.join(", ")} of this PDF are`;
+    const which = pages.length === 1 ? `الصفحة ${pages[0]} من الجدول صورة` : `الصفحات ${pages.join("، ")} من الجدول صور`;
     if (extraAdded > 0) {
       el.pictures.className = "note";
-      el.pictures.textContent = `${which} a picture, not text. Its ${extraAdded} exams (the general preparation courses) were added from a list typed in from the official schedule.`;
+      el.pictures.textContent = `${which} وليست نصًا، لذلك أضفنا اختباراتها (${extraAdded} اختبارًا لمقررات الإعداد العام) من قائمة منقولة عن الجدول الرسمي.`;
     } else {
       el.pictures.className = "warn";
-      el.pictures.textContent = `${which} a picture, not text, so its exams can't be read here. Check that page in the PDF.`;
+      el.pictures.textContent = `${which} وليست نصًا، فلا يمكن قراءة اختباراتها هنا. راجعها في ملف PDF.`;
     }
   }
 
@@ -90,20 +101,21 @@
   async function readFile(file) {
     if (!file) return;
     if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
-      setStatus("Please choose the schedule as a PDF file.", true);
+      setStatus("اختر الجدول بصيغة PDF من فضلك.", true);
       return;
     }
-    readSchedule(await file.arrayBuffer(), file.name);
+    // Once the student reads their own file, the built-in schedule's note no longer applies.
+    if (await readSchedule(await file.arrayBuffer(), `الملف ${file.name}`)) el.official.hidden = true;
   }
 
-  // The site can ship the official schedule as schedule.pdf. If it's there,
-  // load it straight away; if not (404), the student drops in their own.
+  // The site ships the official schedule as schedule.pdf and loads it straight
+  // away. If it's missing (404), the student drops in their own PDF.
   async function loadOfficial() {
     try {
       const resp = await fetch("schedule.pdf", { cache: "no-cache" });
       if (!resp.ok) return false;
       const bytes = await resp.arrayBuffer();
-      const ok = await readSchedule(bytes, "the official schedule");
+      const ok = await readSchedule(bytes, "الجدول الرسمي");
       el.official.hidden = !ok;
       return ok;
     } catch (_) {
@@ -157,7 +169,7 @@
       if (match) shown++;
     }
     const total = el.courses.children.length;
-    el.count.textContent = q ? `${shown} of ${total} courses match` : `${total} courses`;
+    el.count.textContent = q ? `${shown} من ${total} مقررًا تطابق البحث` : `${total} مقررًا`;
   }
 
   // ---------- Exams ----------
@@ -176,7 +188,7 @@
     el.groupBox.hidden = groups.length === 0;
     if (groups.length === 0) return;
     el.groups.replaceChildren();
-    for (const [value, text] of [...groups.map((g) => [g, g]), ["", "Show both"]]) {
+    for (const [value, text] of [...groups.map((g) => [g, groupName(g)]), ["", "عرض الكل"]]) {
       const label = document.createElement("label");
       const radio = document.createElement("input");
       radio.type = "radio";
@@ -208,6 +220,7 @@
       code.textContent = e.code;
       const title = document.createElement("span");
       title.className = "title";
+      title.dir = "auto";
       title.textContent = e.title;
       const left = document.createElement("span");
       left.className = "left";
@@ -218,14 +231,21 @@
       head.append(code, title, left);
 
       const facts = document.createElement("dl");
-      addFact(facts, "Date", e.date ? `${formatDate(e.date)}` : "Unknown, check the official PDF");
-      addFact(facts, "Time", e.start ? `${formatTime(e.start)} to ${formatTime(e.end)}` : "Time unknown, check the official PDF");
-      addFact(facts, "Place", e.place || "Check the official PDF");
-      if (e.group) addFact(facts, "Group", e.group);
+      addFact(facts, "التاريخ", e.date ? formatDate(e.date) : "غير معروف، راجع الجدول الرسمي");
+      addFact(facts, "الوقت", e.start ? `من ${formatTime(e.start)} إلى ${formatTime(e.end)}` : "غير معروف، راجع الجدول الرسمي");
+      addFact(facts, "المكان", placeName(e.place) || "راجع الجدول الرسمي");
+      if (e.group) addFact(facts, "الفئة", groupName(e.group));
 
       li.append(head, facts);
       el.exams.append(li);
     }
+  }
+
+  // The schedule's places, in Arabic where we know them.
+  function placeName(place) {
+    const p = (place || "").trim();
+    const known = { "at college": "في الكلية", "online": "عن بُعد" };
+    return known[p.toLowerCase()] || p;
   }
 
   function addFact(dl, name, value) {
@@ -249,19 +269,21 @@
 
   function daysLabel(days) {
     if (days === null) return "";
-    if (days < 0) return "Done";
-    if (days === 0) return "Today";
-    if (days === 1) return "Tomorrow";
-    return `In ${days} days`;
+    if (days < 0) return "انتهى";
+    if (days === 0) return "اليوم";
+    if (days === 1) return "غدًا";
+    if (days === 2) return "بعد يومين";
+    if (days <= 10) return `بعد ${days} أيام`;
+    return `بعد ${days} يومًا`;
   }
 
   function formatDate(date) {
     const d = new Date(`${date}T12:00:00Z`);
-    return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
+    return new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
   }
 
   function formatTime(iso) {
-    return new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+    return new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   }
 
   // ---------- Calendar file ----------
@@ -270,7 +292,7 @@
     const codes = [...new Set(selectedExams().map((e) => e.code))];
     const res = JSON.parse(globalThis.examsFinder.ics(codes, group));
     if (res.skipped && res.skipped.length) {
-      el.skipped.textContent = `Left out of the file because their date or time couldn't be read: ${res.skipped.join(", ")}. Check them in the official schedule.`;
+      el.skipped.textContent = `لم تُضف إلى الملف لأن تاريخها أو وقتها لم يُقرأ: ${res.skipped.join("، ")}. راجعها في الجدول الرسمي.`;
       el.skipped.hidden = false;
     }
     if (!res.added) return;
@@ -338,9 +360,13 @@
   Promise.all([startReader(), loadExtra()])
     .then(async () => {
       el.file.disabled = false;
-      if (!(await loadOfficial())) setStatus("Ready. Choose the exam schedule PDF.");
+      if (!(await loadOfficial())) {
+        // No built-in schedule: open the file picker straight away.
+        el.other.open = true;
+        setStatus("جاهز. اختر ملف جدول الاختبارات PDF.");
+      }
     })
     .catch((err) => {
-      setStatus(`The reader couldn't start in this browser (${err.message}). Try an up-to-date Chrome, Safari, Edge or Firefox.`, true);
+      setStatus(`تعذّر تشغيل القارئ في هذا المتصفح (${err.message}). جرّب نسخة حديثة من Chrome أو Safari أو Edge أو Firefox.`, true);
     });
 })();
