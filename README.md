@@ -98,7 +98,7 @@ When a new schedule comes out, type its picture page into `web/extra-exams.json`
 
 ## Website
 
-The site runs entirely in the browser. `cmd/wasm` compiles the `exams` package to WebAssembly and gives the page two functions, `examsFinder.parse(bytes)` and `examsFinder.ics(codes)`. The page is in Arabic, right to left. It ships the official schedule (`assets/exams261.pdf`, first term 2026/2027) and loads it by default, so students don't upload anything; they can still open "استخدام ملف PDF آخر" to read another PDF, which is read on their own device and never uploaded. Nothing is sent back to a server. The page lists every course in the schedule, the student ticks theirs, sees their exams with the days left, and downloads one `.ics` with a 2-hour reminder for each exam. Exam times are read as Riyadh time (UTC+3), whatever the student's own time zone.
+The site runs entirely in the browser. `cmd/wasm` compiles the `exams` package to WebAssembly and gives the page two functions, `examsFinder.parse(bytes)` and `examsFinder.ics(codes)`. The page is in Arabic, right to left. It ships the official schedule (`assets/exams261.pdf`, first term 2026/2027) and loads it by default, so students don't upload anything and the page starts at picking courses. Only if that file is missing or can't be read does the page ask for a PDF, which is read on the student's own device and never uploaded. Nothing is sent back to a server. The page lists every course in the schedule, the student ticks theirs, sees their exams with the days left, and downloads one `.ics` with a 2-hour reminder for each exam. Exam times are read as Riyadh time (UTC+3), whatever the student's own time zone.
 
 It is hosted as a Cloudflare Worker that only serves static files (no Worker script), at `exams.almutairi0.dev`.
 
@@ -119,7 +119,7 @@ This writes `web/dist/`: `examsfinder.wasm` (about 6.4 MB, 1.8 MB gzipped), `was
 npx wrangler dev
 ```
 
-Then open http://localhost:8787. The built-in schedule loads by itself; to try another, open "استخدام ملف PDF آخر" and choose, for example, `assets/exams252.pdf`.
+Then open http://localhost:8787. The built-in schedule loads by itself. To try another PDF, build with `SCHEDULE=assets/exams252.pdf ./web/build.sh`.
 
 ### The built-in schedule
 
@@ -135,7 +135,7 @@ npx wrangler deploy
 
 `wrangler.jsonc` attaches the Worker to `exams.almutairi0.dev` as a Custom Domain, so Cloudflare creates the DNS record and certificate itself (the name must not already have a CNAME record). It is a separate Worker (`examsfinder-web`), so the portfolio site is not touched. Requests to static assets are free.
 
-To update the schedule for a new term: add the new PDF to `assets/`, point `SCHEDULE` in `web/build.sh` at it, change the term name in the `term` line of `web/index.html`, type any picture page into `web/extra-exams.json`, build and deploy again. Students then download a fresh `.ics`; tell them to delete the old exam events first so nothing is doubled.
+To update the schedule for a new term: add the new PDF to `assets/`, point `SCHEDULE` in `web/build.sh` at it, type any picture page into `web/extra-exams.json`, build and deploy again. Students then download a fresh `.ics`; tell them to delete the old exam events first so nothing is doubled.
 
 ## License
 

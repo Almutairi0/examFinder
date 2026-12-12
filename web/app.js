@@ -9,7 +9,7 @@
   const GROUP_KEY = "examsFinder.group";
 
   const el = {
-    file: $("file"), drop: $("drop"), status: $("status"), official: $("official"),
+    file: $("file"), drop: $("drop"), status: $("status"), stepFile: $("step-file"),
     stepCourses: $("step-courses"), search: $("search"), clear: $("clear"),
     count: $("count"), courses: $("courses"),
     stepExams: $("step-exams"), empty: $("empty"), exams: $("exams"),
@@ -104,8 +104,7 @@
       setStatus("اختر الجدول بصيغة PDF من فضلك.", true);
       return;
     }
-    // Once the student reads their own file, the built-in schedule's note no longer applies.
-    if (await readSchedule(await file.arrayBuffer(), `الملف ${file.name}`)) el.official.hidden = true;
+    readSchedule(await file.arrayBuffer(), `الملف ${file.name}`);
   }
 
   // The site ships the official schedule as schedule.pdf and loads it straight
@@ -116,7 +115,8 @@
       if (!resp.ok) return false;
       const bytes = await resp.arrayBuffer();
       const ok = await readSchedule(bytes, "الجدول الرسمي");
-      el.official.hidden = !ok;
+      // The schedule is built in, so the student has nothing to do here.
+      el.stepFile.hidden = ok;
       return ok;
     } catch (_) {
       return false;
@@ -362,7 +362,7 @@
       el.file.disabled = false;
       if (!(await loadOfficial())) {
         // No built-in schedule: open the file picker straight away.
-        el.other.open = true;
+        el.other.hidden = false;
         setStatus("جاهز. اختر ملف جدول الاختبارات PDF.");
       }
     })

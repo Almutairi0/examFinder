@@ -17,29 +17,24 @@
   </header>
 
   <main>
+    <!-- Hidden once the built-in schedule (schedule.pdf) loads. Shown only while
+         the page starts, or when there is no built-in schedule or it can't be read. -->
     <section id="step-file" aria-labelledby="h-file">
-      <h2 id="h-file"><span class="num">1</span> جدول الاختبارات</h2>
+      <h2 id="h-file">جدول الاختبارات</h2>
 
-      <!-- Shown when the site's built-in schedule (schedule.pdf) loads. -->
-      <p id="official" class="note" hidden>
-        الجدول جاهز: <strong id="term">جدول الاختبارات النهائية للفصل الدراسي الأول 2026/2027</strong>.
-        لا تحتاج إلى رفع أي ملف. <a href="schedule.pdf" download="exams-2026-2027-term1.pdf">تنزيل الجدول PDF</a>
-      </p>
-
-      <details id="other" class="other">
-        <summary id="other-summary">استخدام ملف PDF آخر</summary>
+      <div id="other" hidden>
         <label id="drop" class="drop" for="file">
           <input id="file" type="file" accept="application/pdf,.pdf" disabled>
           <span class="drop-main">اسحب ملف جدول الاختبارات PDF إلى هنا، أو اضغط لاختياره</span>
           <span class="drop-sub">يُقرأ الملف على جهازك ولا يُرفع إلى أي خادم.</span>
         </label>
-      </details>
+      </div>
       <p id="status" class="status" role="status" aria-live="polite">جارٍ تجهيز القارئ…</p>
       <p id="pictures" class="note" hidden></p>
     </section>
 
     <section id="step-courses" aria-labelledby="h-courses" hidden>
-      <h2 id="h-courses"><span class="num">2</span> اختر مقرراتك</h2>
+      <h2 id="h-courses"><span class="num">1</span> اختر مقرراتك</h2>
       <div class="toolbar">
         <input id="search" type="search" placeholder="ابحث برمز المقرر أو اسمه، مثل CSCE أو Graphics" autocomplete="off" aria-label="البحث في المقررات">
         <button id="clear" type="button" class="link">إلغاء الكل</button>
@@ -49,7 +44,7 @@
     </section>
 
     <section id="step-exams" aria-labelledby="h-exams" hidden>
-      <h2 id="h-exams"><span class="num">3</span> اختباراتك</h2>
+      <h2 id="h-exams"><span class="num">2</span> اختباراتك</h2>
       <p id="empty" class="muted">اختر مقررًا واحدًا على الأقل من القائمة.</p>
       <fieldset id="group-box" class="groups" hidden>
         <legend>لبعض مقرراتك موعد مختلف لكل فئة من الطلاب. إلى أي فئة تنتمي؟</legend>
@@ -67,7 +62,7 @@
   <footer>
     <p><strong>مشروع طلابي غير رسمي. راجع الجدول الرسمي دائمًا.</strong></p>
     <p>بدون حسابات ولا إعلانات ولا تتبع. يُقرأ الجدول في متصفحك ولا يُرسل شيء إلى أي خادم، ومقرراتك المختارة محفوظة على هذا الجهاز فقط.</p>
-    <p>من إعداد عبدالله المطيري. <a href="https://github.com/Almutairi0/examFinder">الشيفرة المصدرية على GitHub</a>.</p>
+    <p>من إعداد عبدالله المطيري. المشروع مفتوح المصدر: <a href="https://github.com/Almutairi0/examFinder" dir="ltr">GitHub</a></p>
   </footer>
 
   <noscript><p class="warn">يحتاج examsFinder إلى تفعيل JavaScript ليقرأ الجدول في متصفحك.</p></noscript>
